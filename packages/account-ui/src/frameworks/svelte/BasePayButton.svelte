@@ -25,8 +25,7 @@ const unmountWidget = () => {
 };
 
 const hasPropsChanged = () => {
-  const currentProps = { colorScheme, onClick };
-  return JSON.stringify(currentProps) !== JSON.stringify(previousProps);
+  return colorScheme !== previousProps.colorScheme || onClick !== previousProps.onClick;
 };
 
 onMount(() => {
@@ -35,7 +34,7 @@ onMount(() => {
 
 afterUpdate(() => {
   if (mountPoint && hasPropsChanged()) {
-    unmountWidget();
+    // Re-render into the existing Preact root so callback-only updates are applied.
     mountWidget();
   }
 });
