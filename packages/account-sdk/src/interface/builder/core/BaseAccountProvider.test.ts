@@ -103,6 +103,36 @@ describe('Ephemeral methods', () => {
     expect(mockFetchRPCRequest).toHaveBeenCalledWith(args, CB_WALLET_RPC_URL);
   });
 
+  it('should post wallet_getCallsStatus to wallet rpc url when connected and return receipts', async () => {
+    Object.defineProperty(provider['signer'], 'isConnected', {
+      value: true,
+      writable: true,
+    });
+    const status = {
+      version: '2.0.0',
+      id: '0xbatch',
+      chainId: '0x2105',
+      status: 200,
+      atomic: true,
+      receipts: [
+        {
+          transactionHash: '0xabc',
+          status: '0x1',
+          blockHash: '0xdef',
+          blockNumber: '0x1',
+          gasUsed: '0x5208',
+          logs: [],
+        },
+      ],
+    };
+    mockFetchRPCRequest.mockResolvedValue(status);
+    const args = { method: 'wallet_getCallsStatus', params: ['0xbatch'] };
+
+    await expect(provider.request(args)).resolves.toEqual(status);
+    expect(mockFetchRPCRequest).toHaveBeenCalledWith(args, CB_WALLET_RPC_URL);
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
   it.each(['wallet_sendCalls', 'wallet_sign'])(
     'should perform a successful request after handshake',
     async (method) => {
