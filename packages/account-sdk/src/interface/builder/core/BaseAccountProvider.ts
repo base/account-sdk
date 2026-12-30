@@ -46,6 +46,14 @@ export class BaseAccountProvider extends ProviderEventEmitter implements Provide
     async <T>(args: RequestArguments): Promise<T> => {
       try {
         checkErrorForInvalidRequestArgs(args);
+        if (args.method === 'wallet_getCallsStatus') {
+          // Batch status (including per-call receipts) is served by the
+          // wallet RPC, not the chain RPC or the popup signer. Route it
+          // there whether or not an account is connected, matching the
+          // ephemeral provider.
+          const result = await fetchRPCRequest(args, CB_WALLET_RPC_URL);
+          return result as T;
+        }
         if (!this.signer.isConnected) {
           switch (args.method) {
             case 'eth_requestAccounts': {
@@ -90,10 +98,6 @@ export class BaseAccountProvider extends ProviderEventEmitter implements Provide
               } finally {
                 await this.signer.cleanup(); // clean up (rotate) the ephemeral session keys
               }
-            }
-            case 'wallet_getCallsStatus': {
-              const result = await fetchRPCRequest(args, CB_WALLET_RPC_URL);
-              return result as T;
             }
             case 'eth_accounts': {
               return [] as T;
