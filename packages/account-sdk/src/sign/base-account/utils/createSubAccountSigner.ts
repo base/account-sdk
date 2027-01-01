@@ -312,9 +312,8 @@ export async function createSubAccountSigner({
           if (!isHex(args.params[0])) {
             throw standardErrors.rpc.invalidParams('message must be a hex encoded string');
           }
-          // signMessage expects the unencoded message
-          const message = hexToString(args.params[0] as `0x${string}`);
-          return account.signMessage({ message });
+          // Sign the raw bytes. Decoding to a string would corrupt payloads that are not valid UTF-8
+          return account.signMessage({ message: { raw: args.params[0] } });
         }
         case 'eth_signTypedData_v4': {
           assertArrayPresence(args.params);

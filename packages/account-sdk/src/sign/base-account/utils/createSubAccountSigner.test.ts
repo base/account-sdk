@@ -1,7 +1,7 @@
 import { OwnerAccount } from ':core/type/index.js';
 import { getClient } from ':store/chain-clients/utils.js';
 import { Signature } from 'ox';
-import { numberToHex, toHex } from 'viem';
+import { hashMessage, numberToHex, toHex } from 'viem';
 import { createSmartAccount } from './createSmartAccount.js';
 import { createSubAccountSigner } from './createSubAccountSigner.js';
 
@@ -337,7 +337,7 @@ describe('createSubAccountSigner', () => {
       params: [hexMessage, '0x'],
     });
 
-    expect(mock).toHaveBeenCalledWith({ message });
+    expect(mock).toHaveBeenCalledWith({ message: { raw: hexMessage } });
   });
 
   it('handle sign typed data', async () => {
@@ -358,7 +358,7 @@ describe('createSubAccountSigner', () => {
     expect(mock).toHaveBeenCalledWith({ hash: '0x' });
   });
 
-  it('personal_sign calls signMessage with decoded message', async () => {
+  it('personal_sign calls signMessage with raw message bytes', async () => {
     const mock = vi.fn();
     (createSmartAccount as any).mockResolvedValue({
       signMessage: mock,
@@ -378,7 +378,31 @@ describe('createSubAccountSigner', () => {
       params: [hexMessage, '0x'], // hex encoded "hello"
     });
 
-    expect(mock).toHaveBeenCalledWith({ message });
+    expect(mock).toHaveBeenCalledWith({ message: { raw: hexMessage } });
+  });
+
+  it('personal_sign preserves bytes that are not valid UTF-8', async () => {
+    const mock = vi.fn();
+    (createSmartAccount as any).mockResolvedValue({
+      signMessage: mock,
+    });
+
+    const signer = await createSubAccountSigner({
+      address: '0x',
+      client: getClient(84532)!,
+      owner,
+    });
+
+    // keccak256 output, e.g. an order hash. 0xff is never valid in UTF-8
+    const hash = `0xff${'9c'.repeat(31)}` as const;
+
+    await signer.request({
+      method: 'personal_sign',
+      params: [hash, '0x'],
+    });
+
+    const { message } = mock.mock.calls[0][0];
+    expect(hashMessage(message)).toBe(hashMessage({ raw: hash }));
   });
 
   it('handles attribution', async () => {
