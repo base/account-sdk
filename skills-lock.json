@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "binance-agentic-wallet": {
+      "commit": "758772705aa5033968018206910202f81439d50a",
+      "computedHash": "344b0651e36a6962ac165d92fb32e046dc3c36bd8042163eecc2154f3a548b60",
+      "skillPath": "skills/binance-web3/binance-agentic-wallet/SKILL.md",
+      "source": "binance/binance-skills-hub",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
